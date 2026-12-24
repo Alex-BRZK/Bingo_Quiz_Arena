@@ -1,0 +1,22 @@
+name: Vérifier la pull request
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Vérifier questions.csv
+        run: python csv_to_json.py --output /tmp/questions.json
+      - name: Vérifier la mise en forme
+        run: npx --yes prettier@3.6.2 --check index.html
