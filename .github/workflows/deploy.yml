@@ -1,0 +1,56 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+  # Permet aussi de relancer le déploiement à la main depuis l'onglet Actions
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4.2.2
+
+      # Le script n'utilise que la bibliothèque standard de Python :
+      # pas de dépendances à installer, donc pas de cache pip.
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Régénère questions.json depuis questions.csv (séparateur : virgule)
+      # AVANT la publication, pour que le site ait toujours les dernières questions.
+      - name: Générer questions.json depuis questions.csv
+        run: python csv_to_json.py --input questions.csv --output questions.json --delimiter ","
+
+      # Fait échouer le déploiement si le JSON est vide ou invalide
+      - name: Vérifier questions.json
+        run: python -c 'import json; data = json.load(open("questions.json", encoding="utf-8")); assert isinstance(data, dict) and len(data) > 0'
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5.0.0
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3.0.1
+        with:
+          path: '.'
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4.0.5

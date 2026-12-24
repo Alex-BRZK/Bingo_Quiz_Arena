@@ -1,0 +1,51 @@
+# Required Notice: Copyright (c) 2026 Alex-BRZK (https://github.com/Alex-BRZK/Bingo_Quiz_Arena)
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+
+name: Mettre à jour questions.json
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - questions.csv
+      - csv_to_json.py
+      - .github/workflows/csv-to-json.yml
+  workflow_dispatch:
+
+# Nécessaire pour que le workflow puisse faire un commit
+permissions:
+  contents: write
+
+concurrency:
+  group: csv-to-json
+  cancel-in-progress: false
+
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4.2.2
+        with:
+          ref: ${{ github.ref_name }} # dernière version de la branche
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Générer questions.json
+        run: python csv_to_json.py
+
+      - name: Enregistrer le fichier s'il a changé
+        run: |
+          if git diff --quiet -- questions.json; then
+            echo "questions.json est déjà à jour."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add questions.json
+          git commit -m "Mise à jour de questions.json depuis questions.csv"
+          git push
